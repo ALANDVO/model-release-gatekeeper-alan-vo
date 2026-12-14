@@ -139,6 +139,7 @@ class PolicyVersionResponse(BaseModel):
 class PolicyMigrationRequest(BaseModel):
     candidate_id: str
     target_policy_version_id: str
+    metrics: Optional[Dict[str, float]] = None
 
 
 class PolicyMigrationResponse(BaseModel):
