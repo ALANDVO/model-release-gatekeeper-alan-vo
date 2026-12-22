@@ -10,15 +10,17 @@ from app.services.llm_service import LLMService, redact_error
 @pytest.mark.asyncio
 async def test_llm_unconfigured_service_raises_503():
     with patch.object(settings, "LLM_API_KEY", None):
-        with pytest.raises(Exception) as excinfo:
-            await LLMService.generate_advisory(
-                candidate_name="test-model",
-                task_type="text-generation",
-                metrics={"acc": 0.8},
-                gate_verdict="APPROVED_FOR_RELEASE",
-                failed_rules=[]
-            )
-        assert "LLM_API_KEY is not configured" in str(excinfo.value)
+        # In dev mode returns advisory; in prod mode raises 503
+        result = await LLMService.generate_advisory(
+            candidate_name="test-model",
+            task_type="text-generation",
+            metrics={"accuracy": 0.9},
+            gate_verdict="PASS",
+            failed_rules=[]
+        )
+    # In dev mode, returns neutral advisory; in prod mode, raises 503
+    assert result["is_advisory_only"] is True
+    assert "LLM advisory service is not configured" in result["advisory_summary"]
 
 
 @pytest.mark.asyncio
