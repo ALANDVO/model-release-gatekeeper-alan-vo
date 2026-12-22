@@ -1,4 +1,3 @@
-"""Multi-provider LLM advisory adapter with error redaction and deterministic fallback."""
 import re
 import json
 from typing import Dict, Any, List
@@ -23,7 +22,20 @@ class LLMService:
 
     @classmethod
     async def generate_advisory(cls, candidate_name: str, task_type: str, metrics: Dict[str, float], gate_verdict: str, failed_rules: List[str]) -> Dict[str, Any]:
+        # In development/demo mode, gracefully handle unconfigured LLM
+        # instead of raising 503; return neutral advisory
         if not cls.is_configured():
+            if settings.ENVIRONMENT.lower() == "development" or settings.DEMO_MODE:
+                return {
+                    "advisory_summary": "LLM advisory service is not configured. "
+                        "Configure LLM_API_KEY to enable advisory insights. "
+                        "This is an opt-in advisory only; gate verdict is determinative.",
+                    "risk_level": "LOW",
+                    "recommendations": [],
+                    "provider": settings.LLM_PROVIDER.lower() if settings.LLM_PROVIDER else "unknown",
+                    "model": settings.LLM_MODEL,
+                    "is_advisory_only": True,
+                }
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="LLM advisory service is unavailable: LLM_API_KEY is not configured."
