@@ -454,3 +454,27 @@ def test_policy_default_flag_switch_and_version_history(
     assert listed.status_code == 200
     defaults = [p["id"] for p in listed.json() if p["is_default"]]
     assert defaults == [second_id]
+
+
+def test_policy_change_summary_basic(
+    client: TestClient,
+    analyst_token: str,
+):
+    """Basic test that policy change summary function works."""
+    from app.api.policies import _build_change_summary
+    from typing import List
+    
+    # Test the _build_change_summary function directly
+    result = _build_change_summary(["rules"])
+    assert "rules updated" in result, f"Expected 'rules updated' in result, got: {result}"
+    
+    result = _build_change_summary(["description"])
+    assert "description updated" in result, f"Expected 'description updated' in result, got: {result}"
+    
+    result = _build_change_summary(["is_default"])
+    assert "default status changed" in result, f"Expected 'default status changed' in result, got: {result}"
+    
+    result = _build_change_summary([])
+    assert result == "Policy update", f"Expected 'Policy update' for empty changes, got: {result}"
+    
+    print("Basic change_summary tests passed!")
