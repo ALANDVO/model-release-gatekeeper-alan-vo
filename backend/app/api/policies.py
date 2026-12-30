@@ -41,6 +41,19 @@ def version_to_response(v: PolicyVersion) -> PolicyVersionResponse:
     )
 
 
+def _build_change_summary(changes: List[str]) -> str:
+    """Build a descriptive change summary for policy version history."""
+    changed_parts: List[str] = []
+    if "description" in changes:
+        changed_parts.append("description updated")
+    if "rules" in changes:
+        changed_parts.append("rules updated")
+    if "is_default" in changes:
+        changed_parts.append("default status changed")
+    if not changed_parts:
+        return "Policy update"
+    return "Policy update: " + ", ".join(changed_parts)
+
 @router.get("/{policy_id}/versions", response_model=List[PolicyVersionResponse])
 def list_policy_versions(policy_id: str, db: Session = Depends(get_db), user: AuthenticatedUser = Depends(require_role("viewer"))):
     policy = db.query(Policy).filter(Policy.id == policy_id).first()
@@ -138,7 +151,8 @@ def update_policy(policy_id: str, policy_update: PolicyUpdate, db: Session = Dep
             rules=old_rules,
             is_default=old_is_default,
             created_by=user.username,
-            change_summary=f"Updated: {', '.join(changes)}",
+            change_summary=_build_change_summary(changes),
+
         )
         db.add(version_entry)
 
